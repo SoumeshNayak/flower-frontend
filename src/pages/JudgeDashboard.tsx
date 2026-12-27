@@ -12,6 +12,7 @@ function JudgeDashboard() {
   const { user } = useAuth();
   const [view, setView] = useState<JudgeView | null>(null);
   const [draft, setDraft] = useState<Record<string, string>>({});
+  const [remarkDraft, setRemarkDraft] = useState<Record<string, string>>({});
   const [classFilter, setClassFilter] = useState("ALL");
   const [pendingOnly, setPendingOnly] = useState(false);
   const [search, setSearch] = useState("");
@@ -46,16 +47,25 @@ function JudgeDashboard() {
   }, [entries, classFilter, pendingOnly, search]);
 
   const current = (id: string, marks: number | null) => draft[id] ?? (marks === null ? "" : String(marks));
-  const isDirty = (id: string, marks: number | null) => draft[id] !== undefined && draft[id] !== (marks === null ? "" : String(marks));
+  const currentRemark = (id: string, remark: string) => remarkDraft[id] ?? remark;
+  const isDirty = (id: string, marks: number | null, remark: string) =>
+    (draft[id] !== undefined && draft[id] !== (marks === null ? "" : String(marks))) ||
+    (remarkDraft[id] !== undefined && remarkDraft[id].trim() !== remark);
+  const entryById = (id: string) => entries.find((e) => e.entryId === id)!;
+  const marksText = (e: { entryId: string; marks: number | null }) => current(e.entryId, e.marks);
 
   const saveOne = async (entryId: string) => {
-    const value = parse(draft[entryId] ?? "");
+    const entry = entryById(entryId);
+    if (marksText(entry).trim() === "") return setMessage({ type: "err", text: "Enter the marks first, then the remark." });
+    const value = parse(marksText(entry));
     if (!valid(value)) return setMessage({ type: "err", text: `Marks must be a number from 0 to ${MAX_MARKS}.` });
+    const remark = currentRemark(entryId, entry.remark).trim();
     setSavingId(entryId);
     try {
-      await api.saveMarks(entryId, value);
-      setView((v) => v && { ...v, entries: v.entries.map((e) => (e.entryId === entryId ? { ...e, marks: value } : e)) });
+      await api.saveMarks(entryId, value, remark);
+      setView((v) => v && { ...v, entries: v.entries.map((e) => (e.entryId === entryId ? { ...e, marks: value, remark } : e)) });
       setDraft((d) => { const { [entryId]: _removed, ...rest } = d; return rest; });
+      setRemarkDraft((d) => { const { [entryId]: _removed, ...rest } = d; return rest; });
       setMessage({ type: "ok", text: "Marks saved." });
     } catch (e) {
       setMessage({ type: "err", text: e instanceof Error ? e.message : "Could not save marks." });
@@ -64,15 +74,19 @@ function JudgeDashboard() {
     }
   };
 
-  const dirtyIds = entries.filter((e) => isDirty(e.entryId, e.marks)).map((e) => e.entryId);
+  const dirtyIds = entries.filter((e) => isDirty(e.entryId, e.marks, e.remark)).map((e) => e.entryId);
   const saveAll = async () => {
-    const bad = dirtyIds.find((id) => !valid(parse(draft[id])));
+    const bad = dirtyIds.find((id) => !valid(parse(marksText(entryById(id)))));
     if (bad) return setMessage({ type: "err", text: `Every changed mark must be a number from 0 to ${MAX_MARKS}.` });
     setSavingId("ALL");
     try {
-      for (const id of dirtyIds) await api.saveMarks(id, parse(draft[id]));
+      for (const id of dirtyIds) {
+        const e = entryById(id);
+        await api.saveMarks(id, parse(marksText(e)), currentRemark(id, e.remark).trim());
+      }
       await load();
       setDraft({});
+      setRemarkDraft({});
       setMessage({ type: "ok", text: `${dirtyIds.length} mark(s) saved.` });
     } catch (e) {
       setMessage({ type: "err", text: e instanceof Error ? e.message : "Could not save marks." });
@@ -123,11 +137,11 @@ function JudgeDashboard() {
               <div className="pl-table-wrap">
                 <table className="pl-table">
                   <thead>
-                    <tr><th>Entry</th><th>Category</th><th>Token no.</th><th>Marks (out of {MAX_MARKS})</th><th /></tr>
+                    <tr><th>Entry</th><th>Category</th><th>Token no.</th><th>Marks (out of {MAX_MARKS})</th><th>Remark</th><th /></tr>
                   </thead>
                   <tbody>
                     {rows.map((e) => {
-                      const dirty = isDirty(e.entryId, e.marks);
+                      const dirty = isDirty(e.entryId, e.marks, e.remark);
                       const bad = draft[e.entryId] !== undefined && !valid(parse(draft[e.entryId]));
                       return (
                         <tr key={e.entryId}>
@@ -143,6 +157,16 @@ function JudgeDashboard() {
                               aria-label={`Marks for token ${e.tokenNumber}, ${e.code}`}
                             />
                           </td>
+                          <td data-label="Remark">
+                            <input
+                              className="pl-remark"
+                              type="text" maxLength={60} placeholder="Optional remark"
+                              value={currentRemark(e.entryId, e.remark)}
+                              onChange={(ev) => setRemarkDraft((d) => ({ ...d, [e.entryId]: ev.target.value }))}
+                              aria-label={`Remark for token ${e.tokenNumber}, ${e.code}`}
+                            />
+                            <small className="pl-sub">{currentRemark(e.entryId, e.remark).length}/60</small>
+                          </td>
                           <td className="pl-right" data-label="Status">
                             {dirty ? (
                               <button className="pl-btn small primary" disabled={savingId !== null || bad} onClick={() => saveOne(e.entryId)}>
@@ -154,7 +178,7 @@ function JudgeDashboard() {
                       );
                     })}
                     {rows.length === 0 && (
-                      <tr><td colSpan={5} className="pl-empty">
+                      <tr><td colSpan={6} className="pl-empty">
                         {entries.length === 0 ? "No entries in your assigned categories yet." : "No entries match the current filter."}
                       </td></tr>
                     )}

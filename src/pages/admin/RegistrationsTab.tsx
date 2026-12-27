@@ -1,7 +1,7 @@
 import { Fragment, useEffect, useMemo, useState } from "react";
 import { ChevronDown, ChevronRight, Download, Pencil, Trash2 } from "lucide-react";
 import { api } from "../../services";
-import { ITEM_BY_CODE } from "../../data/categories";
+import { labelOf } from "../../data/categories";
 import EditRegistrationModal from "./EditRegistrationModal";
 import type { ParticipantType, Registration } from "../../types";
 import { contactText } from "../../contact";
@@ -130,7 +130,7 @@ export default function RegistrationsTab({ onChanged }: { onChanged: () => Promi
                         <td colSpan={9}>
                           <ul className="pl-entry-list">
                             {r.entryCodes.map((code) => (
-                              <li key={code}><span className="code">{code.replace("/", " / ")}</span>{ITEM_BY_CODE.get(code)?.label ?? code}</li>
+                              <li key={code}><span className="code">{code.replace("/", " / ")}</span>{labelOf(code, r.participantType)}</li>
                             ))}
                           </ul>
                         </td>

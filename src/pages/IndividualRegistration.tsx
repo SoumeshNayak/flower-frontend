@@ -5,7 +5,7 @@ import CategoryPicker from "../components/CategoryPicker";
 import { api } from "../services";
 import { useAuth } from "../auth/AuthContext";
 import { contactText, isPhoneEmail } from "../contact";
-import { ALL_ITEMS, ITEM_BY_CODE } from "../data/categories";
+import { itemsFor, labelOf } from "../data/categories";
 import { DECLARATION_TEXT, FEE_PER_ENTRY, calcFee } from "../config";
 import type { ParticipantType, PaymentMethod, Registration } from "../types";
 
@@ -42,6 +42,12 @@ function IndividualRegistration() {
       return next;
     });
 
+  // switching the type drops the selected items that the other type cannot enter
+  useEffect(() => {
+    const allowed = new Set(itemsFor(form.participantType).map((i) => i.code));
+    setSelected((prev) => (prev.size && [...prev].some((c) => !allowed.has(c)) ? new Set([...prev].filter((c) => allowed.has(c))) : prev));
+  }, [form.participantType]);
+
   const count = selected.size;
   const rate = FEE_PER_ENTRY[form.participantType];
   const total = calcFee(form.participantType, count);
@@ -72,7 +78,7 @@ function IndividualRegistration() {
         ...form,
         name: form.name.trim(),
         email,
-        entryCodes: ALL_ITEMS.filter((i) => selected.has(i.code)).map((i) => i.code),
+        entryCodes: itemsFor(form.participantType).filter((i) => selected.has(i.code)).map((i) => i.code),
         paymentMethod: total > 0 ? payment : "NONE",
         declarationAccepted: accepted,
       });
@@ -155,6 +161,7 @@ function IndividualRegistration() {
           <p className="pl-muted">Choose the section applicable to your registration type. You may select multiple entries.</p>
 
           <CategoryPicker
+            type={form.participantType}
             selected={selected}
             onToggle={toggle}
             onClear={() => setSelected(new Set())}
@@ -239,7 +246,7 @@ function Confirmation({ reg, justSubmitted }: { reg: Registration; justSubmitted
           <h2 className="pl-subtitle">Entries ({reg.entryCodes.length})</h2>
           <ul className="pl-entry-list">
             {reg.entryCodes.map((code) => (
-              <li key={code}><span className="code">{code.replace("/", " / ")}</span>{ITEM_BY_CODE.get(code)?.label ?? code}</li>
+              <li key={code}><span className="code">{code.replace("/", " / ")}</span>{labelOf(code, reg.participantType)}</li>
             ))}
           </ul>
         </div>

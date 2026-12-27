@@ -108,6 +108,7 @@
 .pl-sub{display:block;font-size:11px;color:#8a998c;margin-top:2px}
 .pl-marks{width:92px!important;min-height:40px!important;text-align:center;font-weight:700}
 .pl-marks.bad{border-color:#c62828!important;background:#fff5f5!important}
+.pl-remark{width:100%!important;min-width:200px;min-height:40px!important}
 .pl-table tr.winner td{background:#fbf8e8}
 .pl-rank{display:inline-grid;place-items:center;width:28px;height:28px;border-radius:50%;font-weight:700;font-size:13px;background:#edf3ea;color:#245a3c}
 .pl-rank.r1{background:#f2c94c;color:#5a4400}.pl-rank.r2{background:#d9dde0;color:#41484d}.pl-rank.r3{background:#e6b98c;color:#5b3a17}

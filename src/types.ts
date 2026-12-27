@@ -53,6 +53,7 @@ export interface JudgeEntry {
   categoryLabel: string;
   tokenNumber: string; // judges see the token only, never the contestant's name
   marks: number | null;
+  remark: string; // optional short note the judge wrote with the mark ("" when none)
 }
 
 export interface JudgeView {
@@ -69,10 +70,18 @@ export interface ResultRow {
   tokenNumber: string;
   contestantName: string;
   participantType: ParticipantType;
-  scores: { judgeName: string; marks: number }[];
+  scores: { judgeName: string; marks: number; remark: string }[];
   judgesAssigned: number; // judges whose assignment covers this sub-class
   average: number | null;
-  rank: number | null; // rank within the sub-class (1 = winner; ties share a rank)
+  rank: number | null; // rank within the sub-class and participant type (1 = winner; ties share a rank)
+  // registration details, used by the CSV export
+  contactPerson: string;
+  email: string;
+  whatsapp: string;
+  mobile: string;
+  telephone: string;
+  address: string;
+  registeredOn: string;
 }
 
 export interface AdminStats {

@@ -10,7 +10,7 @@ import type { Api } from "./types";
 
 const KEY = "pla_mock_db_v4";
 interface EntryRec { id: string; registrationId: string; code: string }
-interface ScoreRec { entryId: string; judgeId: string; marks: number }
+interface ScoreRec { entryId: string; judgeId: string; marks: number; remark?: string }
 interface Db {
   seq: number; // never reused, so a token number is not handed out twice after a delete
   judges: Judge[];
@@ -250,6 +250,7 @@ export const mockApi: Api = {
         .map((s) => ({
           judgeName: db.judges.find((j) => j.id === s.judgeId)?.name ?? "Judge",
           marks: s.marks,
+          remark: s.remark ?? "",
         }));
       const average = scores.length
         ? Math.round((scores.reduce((a, s) => a + s.marks, 0) / scores.length) * 100) / 100
@@ -258,13 +259,15 @@ export const mockApi: Api = {
         entryId: e.id, code: e.code, classLetter: classLetterOf(e.code),
         categoryLabel: item?.label ?? e.code, tokenNumber: reg.tokenNumber, contestantName: reg.name,
         participantType: reg.participantType, scores, average, rank: null,
+        contactPerson: reg.contactPerson, email: reg.email, whatsapp: "", mobile: reg.mobile,
+        telephone: reg.telephone, address: reg.address, registeredOn: reg.createdAt,
         judgesAssigned: db.judges.filter((j) => j.categoryCodes.includes(e.code)).length,
       };
     });
     // competition ranking within each category item
     rows.forEach((r) => {
       if (r.average === null) return;
-      r.rank = 1 + rows.filter((o) => o.code === r.code && o.average !== null && o.average > r.average!).length;
+      r.rank = 1 + rows.filter((o) => o.code === r.code && o.participantType === r.participantType && o.average !== null && o.average > r.average!).length;
     });
     const order = new Map(ALL_ITEMS.map((i, idx) => [i.code, idx]));
     return rows.sort(
@@ -290,14 +293,14 @@ export const mockApi: Api = {
         return {
           entryId: e.id, code: e.code, classLetter: classLetterOf(e.code),
           categoryLabel: ITEM_BY_CODE.get(e.code)?.label ?? e.code,
-          tokenNumber: reg.tokenNumber, marks: score ? score.marks : null,
+          tokenNumber: reg.tokenNumber, marks: score ? score.marks : null, remark: score?.remark ?? "",
         };
       })
       .sort((a, b) => (order.get(a.code) ?? 0) - (order.get(b.code) ?? 0) || a.tokenNumber.localeCompare(b.tokenNumber));
     return { name: judge.name, categoryCodes: judge.categoryCodes, entries };
   },
 
-  async saveMarks(entryId, marks) {
+  async saveMarks(entryId, marks, remark) {
     await wait(200);
     if (!(marks >= 0 && marks <= MAX_MARKS)) throw new Error(`Marks must be between 0 and ${MAX_MARKS}.`);
     const db = load();
@@ -307,8 +310,8 @@ export const mockApi: Api = {
     if (!entry || !judge.categoryCodes.includes(entry.code))
       throw new Error("This entry is not assigned to you.");
     const existing = db.scores.find((s) => s.entryId === entryId && s.judgeId === judge.id);
-    if (existing) existing.marks = marks;
-    else db.scores.push({ entryId, judgeId: judge.id, marks });
+    if (existing) { existing.marks = marks; existing.remark = remark; }
+    else db.scores.push({ entryId, judgeId: judge.id, marks, remark });
     save(db);
   },
 };

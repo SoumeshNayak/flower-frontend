@@ -1,5 +1,5 @@
 import { API_BASE_URL } from "../config";
-import type { Role, LoginType, JudgeEntry, Judge, Registration, ResultRow } from "../types";
+import type { Role, LoginType, JudgeEntry, Judge, Registration, ResultRow, ParticipantType } from "../types";
 import { openCheckout } from "./razorpay";
 import { isPhoneEmail } from "../contact";
 import type { Api } from "./types";
@@ -34,15 +34,20 @@ const post = <T>(path: string, body?: unknown) =>
   request<T>(path, { method: "POST", body: body === undefined ? undefined : JSON.stringify(body) });
 
 /** Category codes like "B/a" are ids in our database. The list is loaded once and kept. */
-interface CategoryGroupDto { classCode: string; options: { id: number; code: string }[] }
-let categoryIdCache: Promise<Map<string, number>> | null = null;
+interface CategoryGroupDto { classCode: string; options: { id: number; code: string; appliesTo: "BOTH" | "INDIVIDUAL" | "ORGANIZATION" }[] }
+// one code can have two categories ("A/-" is Queen for individuals and King for organizations)
+interface CategoryRef { id: number; appliesTo: string }
+let categoryIdCache: Promise<Map<string, CategoryRef[]>> | null = null;
 
-function loadCategoryIds(): Promise<Map<string, number>> {
+function loadCategoryIds(): Promise<Map<string, CategoryRef[]>> {
   if (!categoryIdCache) {
     categoryIdCache = request<CategoryGroupDto[]>("/categories")
       .then((groups) => {
-        const map = new Map<string, number>();
-        groups.forEach((g) => g.options.forEach((o) => map.set(`${g.classCode}/${o.code}`, o.id)));
+        const map = new Map<string, CategoryRef[]>();
+        groups.forEach((g) => g.options.forEach((o) => {
+          const key = `${g.classCode}/${o.code}`;
+          map.set(key, [...(map.get(key) ?? []), { id: o.id, appliesTo: o.appliesTo }]);
+        }));
         return map;
       })
       .catch((e) => { categoryIdCache = null; throw e; });
@@ -50,12 +55,14 @@ function loadCategoryIds(): Promise<Map<string, number>> {
   return categoryIdCache;
 }
 
-async function toCategoryIds(codes: string[]): Promise<number[]> {
+// With a type (registration): the one category of that type. Without (judge assignment): every category with that code.
+async function toCategoryIds(codes: string[], type?: ParticipantType): Promise<number[]> {
   const map = await loadCategoryIds();
-  return codes.map((code) => {
-    const id = map.get(code);
-    if (id === undefined) throw new Error(`Unknown competition entry: ${code}`);
-    return id;
+  const scope = type === "INDIVIDUAL" ? "INDIVIDUAL" : type === "INSTITUTION" ? "ORGANIZATION" : null;
+  return codes.flatMap((code) => {
+    const refs = (map.get(code) ?? []).filter((r) => !scope || r.appliesTo === "BOTH" || r.appliesTo === scope);
+    if (refs.length === 0) throw new Error(`Unknown competition entry: ${code}`);
+    return refs.map((r) => r.id);
   });
 }
 
@@ -106,7 +113,7 @@ export const httpApi: Api = {
   },
 
   submitRegistration: async (input) => {
-    const categoryIds = await toCategoryIds(input.entryCodes);
+    const categoryIds = await toCategoryIds(input.entryCodes, input.participantType);
     const profile = {
       name: input.name,
       contactPerson: input.contactPerson,
@@ -142,7 +149,7 @@ export const httpApi: Api = {
   getStats: () => request("/admin/stats"),
   listRegistrations: () => request<Registration[]>("/admin/registrations"),
   updateRegistration: async (id, input) => {
-    const categoryIds = await toCategoryIds(input.entryCodes);
+    const categoryIds = await toCategoryIds(input.entryCodes, input.participantType);
     return request<Registration>(`/admin/registrations/${id}`, {
       method: "PUT",
       body: JSON.stringify({
@@ -181,17 +188,18 @@ export const httpApi: Api = {
       categoryCodes: me.categoryCodes,
       entries: entries.map((e) => ({
         entryId: e.entryId, code: e.code, classLetter: e.classLetter,
-        categoryLabel: e.categoryLabel, tokenNumber: e.token, marks: e.marks,
+        categoryLabel: e.categoryLabel, tokenNumber: e.token, marks: e.marks, remark: e.remark ?? "",
       })),
     };
   },
   // entryId looks like "0004-2" = token "0004" in category id 2
-  saveMarks: async (entryId, marks) => {
+  saveMarks: async (entryId, marks, remark) => {
     const dash = entryId.indexOf("-");
     await post("/judge/reviews", {
       token: entryId.slice(0, dash),
       categoryId: Number(entryId.slice(dash + 1)),
       score: marks,
+      remark,
     });
   },
 };

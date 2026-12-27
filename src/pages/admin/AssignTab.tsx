@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { api } from "../../services";
-import { ALL_ITEMS, CATEGORY_CLASSES } from "../../data/categories";
+import { ALL_ITEMS, ASSIGN_CLASSES } from "../../data/categories";
 import type { CategoryClass } from "../../data/categories";
 import type { Judge } from "../../types";
 
@@ -35,7 +35,7 @@ export default function AssignTab({ judges, onChanged }: { judges: Judge[]; onCh
     return map;
   }, [judges]);
 
-  const uncoveredClasses = CATEGORY_CLASSES.filter((c) => c.items.some((i) => !judgesByCode.has(i.code)));
+  const uncoveredClasses = ASSIGN_CLASSES.filter((c) => c.items.some((i) => !judgesByCode.has(i.code)));
 
   const toggleItem = (code: string) =>
     setPicked((p) => {
@@ -92,7 +92,7 @@ export default function AssignTab({ judges, onChanged }: { judges: Judge[]; onCh
       <p className="pl-muted">Tick a whole class, or expand it to pick only some of its sub-classes.</p>
 
       <div className="pl-assign-list">
-        {CATEGORY_CLASSES.map((c) => {
+        {ASSIGN_CLASSES.map((c) => {
           const ticked = c.items.filter((i) => picked.has(i.code)).length;
           const allOn = ticked === c.items.length;
           const multi = c.items.length > 1;

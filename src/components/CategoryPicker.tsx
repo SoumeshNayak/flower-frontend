@@ -1,21 +1,23 @@
 import { useMemo, useState } from "react";
 import { Search } from "lucide-react";
-import { CATEGORY_CLASSES } from "../data/categories";
+import { classesFor } from "../data/categories";
+import type { ParticipantType } from "../types";
 
 interface Props {
+  type: ParticipantType; // which participant type's list to show
   selected: Set<string>;
   onToggle: (code: string) => void;
   onClear: () => void;
 }
 
 /** Searchable, class-filterable list of every competition item with checkboxes. */
-export default function CategoryPicker({ selected, onToggle, onClear }: Props) {
+export default function CategoryPicker({ type, selected, onToggle, onClear }: Props) {
   const [search, setSearch] = useState("");
   const [classFilter, setClassFilter] = useState("ALL");
 
   const visibleClasses = useMemo(() => {
     const q = search.trim().toLowerCase();
-    return CATEGORY_CLASSES
+    return classesFor(type)
       .filter((c) => classFilter === "ALL" || c.letter === classFilter)
       .map((c) => ({
         ...c,
@@ -24,7 +26,7 @@ export default function CategoryPicker({ selected, onToggle, onClear }: Props) {
         ),
       }))
       .filter((c) => c.items.length > 0);
-  }, [search, classFilter]);
+  }, [type, search, classFilter]);
 
   return (
     <>
@@ -37,7 +39,7 @@ export default function CategoryPicker({ selected, onToggle, onClear }: Props) {
         </div>
         <select value={classFilter} onChange={(e) => setClassFilter(e.target.value)} aria-label="Filter by class">
           <option value="ALL">All classes</option>
-          {CATEGORY_CLASSES.map((c) => <option key={c.letter} value={c.letter}>Class {c.letter} · {c.title}</option>)}
+          {classesFor(type).map((c) => <option key={c.letter} value={c.letter}>Class {c.letter} · {c.title}</option>)}
         </select>
         <button type="button" className="pl-btn ghost" onClick={onClear} disabled={selected.size === 0}>Clear selection</button>
       </div>

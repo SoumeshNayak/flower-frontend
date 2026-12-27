@@ -31,5 +31,5 @@ export interface Api {
 
   // --- judge ---
   getJudgeView(): Promise<JudgeView>;
-  saveMarks(entryId: string, marks: number): Promise<void>;
+  saveMarks(entryId: string, marks: number, remark: string): Promise<void>;
 }

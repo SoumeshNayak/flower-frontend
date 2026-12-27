@@ -3,7 +3,7 @@ import type { FormEvent } from "react";
 import { api } from "../../services";
 import Modal from "../../components/Modal";
 import CategoryPicker from "../../components/CategoryPicker";
-import { ALL_ITEMS } from "../../data/categories";
+import { itemsFor } from "../../data/categories";
 import { FEE_PER_ENTRY, calcFee } from "../../config";
 import type { ParticipantType, PaymentMethod, Registration } from "../../types";
 import { contactText } from "../../contact";
@@ -53,7 +53,7 @@ export default function EditRegistrationModal({ registration: r, onClose, onSave
         mobile,
         telephone,
         address,
-        entryCodes: ALL_ITEMS.filter((i) => selected.has(i.code)).map((i) => i.code),
+        entryCodes: itemsFor(participantType).filter((i) => selected.has(i.code)).map((i) => i.code),
         paymentMethod: total > 0 ? payment : "NONE",
       });
       onSaved(updated);
@@ -106,7 +106,7 @@ export default function EditRegistrationModal({ registration: r, onClose, onSave
         </div>
 
         <h3 className="pl-subtitle small">Competition entries</h3>
-        <CategoryPicker selected={selected} onToggle={toggle} onClear={() => setSelected(new Set())} />
+        <CategoryPicker type={participantType} selected={selected} onToggle={toggle} onClear={() => setSelected(new Set())} />
         {removedCount > 0 && (
           <p className="pl-note">Removing {removedCount} existing {removedCount === 1 ? "entry" : "entries"} also deletes any marks already given for {removedCount === 1 ? "it" : "them"}.</p>
         )}
