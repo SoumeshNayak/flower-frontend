@@ -4,6 +4,7 @@ import { api } from "../../services";
 import { ITEM_BY_CODE } from "../../data/categories";
 import EditRegistrationModal from "./EditRegistrationModal";
 import type { ParticipantType, Registration } from "../../types";
+import { contactText } from "../../contact";
 
 const payText = (r: Registration) =>
   r.amount === 0 ? "Free" : `₹${r.amount} · ${r.paymentMethod === "ONLINE" ? "Online (paid)" : "Offline"}`;
@@ -41,7 +42,7 @@ export default function RegistrationsTab({ onChanged }: { onChanged: () => Promi
 
   const remove = async (r: Registration) => {
     const ok = window.confirm(
-      `Delete the registration of ${r.name} (${r.tokenNumber}, ${r.email})?\n\nThis also deletes its ${r.entryCodes.length} entries and any marks given. It cannot be undone.`
+      `Delete the registration of ${r.name} (${r.tokenNumber}, ${contactText(r.email)})?\n\nThis also deletes its ${r.entryCodes.length} entries and any marks given. It cannot be undone.`
     );
     if (!ok) return;
     setError("");
@@ -67,7 +68,7 @@ export default function RegistrationsTab({ onChanged }: { onChanged: () => Promi
     const lines = [
       ["Token no.", "Email", "Name", "Type", "Contact person", "Mobile", "Entries", "Entry codes", "Amount", "Payment", "Registered on"].map(esc).join(","),
       ...shown.map((r) =>
-        [r.tokenNumber, r.email, r.name, r.participantType, r.contactPerson, r.mobile, r.entryCodes.length, r.entryCodes.join(" "), r.amount, r.paymentMethod, r.createdAt.slice(0, 10)].map(esc).join(",")
+        [r.tokenNumber, contactText(r.email), r.name, r.participantType, r.contactPerson, r.mobile, r.entryCodes.length, r.entryCodes.join(" "), r.amount, r.paymentMethod, r.createdAt.slice(0, 10)].map(esc).join(",")
       ),
     ];
     const url = URL.createObjectURL(new Blob([lines.join("\n")], { type: "text/csv;charset=utf-8" }));
@@ -111,7 +112,7 @@ export default function RegistrationsTab({ onChanged }: { onChanged: () => Promi
                         </button>
                       </td>
                       <td data-label="Token no."><span className="pl-token small">{r.tokenNumber}</span></td>
-                      <td data-label="Email">{r.email}</td>
+                      <td data-label="Email">{contactText(r.email)}</td>
                       <td data-label="Name">{r.name}{r.contactPerson && <small className="pl-sub">{r.contactPerson}</small>}</td>
                       <td data-label="Type">{r.participantType === "INSTITUTION" ? "Institution / Nursery" : "Individual"}</td>
                       <td data-label="Mobile">{r.mobile}</td>

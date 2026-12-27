@@ -1,6 +1,7 @@
 import { API_BASE_URL } from "../config";
 import type { Role, LoginType, JudgeEntry, Judge, Registration, ResultRow } from "../types";
 import { openCheckout } from "./razorpay";
+import { isPhoneEmail } from "../contact";
 import type { Api } from "./types";
 
 /**
@@ -95,12 +96,12 @@ const LOGIN_AS: Record<LoginType, "USER" | "JUDGE"> = { Individual: "USER", Judg
 const ROLE: Record<string, Role> = { PARTICIPANT: "INDIVIDUAL", JUDGE: "JUDGE", ADMIN: "ADMIN" };
 
 export const httpApi: Api = {
-  sendOtp: async (email, type) => {
-    await post("/auth/request-otp", { email, loginAs: LOGIN_AS[type] });
+  sendOtp: async (contact, type) => {
+    await post("/auth/request-otp", { ...contact, loginAs: LOGIN_AS[type] });
   },
-  verifyOtp: async (email, otp, type) => {
+  verifyOtp: async (contact, otp, type) => {
     const r = await post<{ token: string; role: string; email: string }>(
-      "/auth/verify-otp", { email, otp, loginAs: LOGIN_AS[type] });
+      "/auth/verify-otp", { ...contact, otp, loginAs: LOGIN_AS[type] });
     return { email: r.email, role: ROLE[r.role], token: r.token };
   },
 
@@ -124,10 +125,10 @@ export const httpApi: Api = {
       }
       const order = await post<{ orderId: string; amountPaise: number; keyId: string }>(
         "/participant/register/organization/order",
-        { ...profile, orgEmail: input.email, plantCount: input.entryCodes.length });
+        { ...profile, orgEmail: isPhoneEmail(input.email) ? undefined : input.email, plantCount: input.entryCodes.length });
       await openCheckout({
         keyId: order.keyId, orderId: order.orderId, amountPaise: order.amountPaise,
-        name: input.name, email: input.email,
+        name: input.name, email: isPhoneEmail(input.email) ? "" : input.email,
       });
       await waitUntilPaid(order.orderId);
     }

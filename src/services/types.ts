@@ -1,5 +1,5 @@
 import type {
-  AdminStats, AuthUser, Judge, JudgeView, LoginType,
+  AdminStats, AuthUser, Contact, Judge, JudgeView, LoginType,
   Registration, RegistrationInput, RegistrationUpdate, ResultRow,
 } from "../types";
 
@@ -11,8 +11,8 @@ import type {
  */
 export interface Api {
   // --- auth ---
-  sendOtp(email: string, type: LoginType): Promise<void>;
-  verifyOtp(email: string, otp: string, type: LoginType): Promise<AuthUser>;
+  sendOtp(contact: Contact, type: LoginType): Promise<void>;
+  verifyOtp(contact: Contact, otp: string, type: LoginType): Promise<AuthUser>;
 
   // --- individual / institution ---
   submitRegistration(input: RegistrationInput): Promise<Registration>;

@@ -207,3 +207,11 @@
   .pl-tabs{flex-wrap:wrap;overflow-x:visible;gap:0}
   .pl-tabs button{flex:1 1 46%;justify-content:center;padding:11px 8px}
 }
+
+/* ---- login: email / WhatsApp switch ---- */
+.login-mode{display:flex;gap:8px;margin:8px 0 4px}
+.login-mode button{flex:1;display:flex;align-items:center;justify-content:center;gap:6px;padding:10px 8px;border:1px solid #d5ddd5;background:#fff;border-radius:8px;cursor:pointer;color:#344b3b;font-size:14px}
+.login-mode button.selected{border:2px solid #315d40;background:#edf4ed;font-weight:600}
+.auth-prefix{color:#344b3b;font-size:15px;padding-right:8px;border-right:1px solid #d5ddd5}
+.user-type-options button:disabled{opacity:.45;cursor:not-allowed}
+.auth-card .login-hint{font-size:12px;margin:-14px 0 14px}

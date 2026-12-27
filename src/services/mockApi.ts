@@ -120,8 +120,9 @@ function resolveUser(email: string, type: LoginType, db: Db): AuthUser {
 export const mockApi: Api = {
   async sendOtp() { await wait(); },
 
-  async verifyOtp(email, otp, type) {
+  async verifyOtp(contact, otp, type) {
     await wait();
+    const email = "email" in contact ? contact.email : `${contact.phone}@phone.local`;
     if (otp !== "123456") throw new Error("Invalid OTP. (Mock OTP is 123456)");
     return resolveUser(email, type, load());
   },

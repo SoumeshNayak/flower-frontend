@@ -7,7 +7,11 @@ export interface AuthUser {
   role: Role;
   name?: string;
   token?: string;
+  phone?: string; // set when the person logged in with a WhatsApp number
 }
+
+/** How a person logs in: with an email, or with a WhatsApp number (10 digits). */
+export type Contact = { email: string } | { phone: string };
 
 export type ParticipantType = "INDIVIDUAL" | "INSTITUTION";
 export type PaymentMethod = "ONLINE" | "OFFLINE" | "NONE";

@@ -6,6 +6,7 @@ import CategoryPicker from "../../components/CategoryPicker";
 import { ALL_ITEMS } from "../../data/categories";
 import { FEE_PER_ENTRY, calcFee } from "../../config";
 import type { ParticipantType, PaymentMethod, Registration } from "../../types";
+import { contactText } from "../../contact";
 
 interface Props {
   registration: Registration;
@@ -73,7 +74,7 @@ export default function EditRegistrationModal({ registration: r, onClose, onSave
           </div>
           <div className="pl-field">
             <label>Email address</label>
-            <input value={r.email} readOnly className="pl-readonly" />
+            <input value={contactText(r.email)} readOnly className="pl-readonly" />
           </div>
           <div className="pl-field">
             <label htmlFor="e-type">Participant type</label>

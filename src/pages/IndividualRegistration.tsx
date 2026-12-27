@@ -4,6 +4,7 @@ import { CheckCircle2 } from "lucide-react";
 import CategoryPicker from "../components/CategoryPicker";
 import { api } from "../services";
 import { useAuth } from "../auth/AuthContext";
+import { contactText, isPhoneEmail } from "../contact";
 import { ALL_ITEMS, ITEM_BY_CODE } from "../data/categories";
 import { DECLARATION_TEXT, FEE_PER_ENTRY, calcFee } from "../config";
 import type { ParticipantType, PaymentMethod, Registration } from "../types";
@@ -131,8 +132,8 @@ function IndividualRegistration() {
             </div>
 
             <div className="pl-field">
-              <label htmlFor="email">Email address</label>
-              <input id="email" type="email" value={email} readOnly className="pl-readonly" />
+              <label htmlFor="email">{isPhoneEmail(email) ? "WhatsApp number" : "Email address"}</label>
+              <input id="email" type={isPhoneEmail(email) ? "text" : "email"} value={contactText(email)} readOnly className="pl-readonly" />
               {err("email")}
             </div>
 
@@ -222,7 +223,7 @@ function Confirmation({ reg, justSubmitted }: { reg: Registration; justSubmitted
           <div className="pl-token-box">
             <span>Your token number</span>
             <strong className="pl-token">{reg.tokenNumber}</strong>
-            <small>Registered with {reg.email}</small>
+            <small>Registered with {contactText(reg.email)}</small>
           </div>
 
           <dl className="pl-summary">
@@ -230,7 +231,7 @@ function Confirmation({ reg, justSubmitted }: { reg: Registration; justSubmitted
             <div><dt>Name</dt><dd>{reg.name}</dd></div>
             {reg.contactPerson && <div><dt>Contact person</dt><dd>{reg.contactPerson}</dd></div>}
             <div><dt>Mobile</dt><dd>{reg.mobile}</dd></div>
-            <div><dt>Email</dt><dd>{reg.email}</dd></div>
+            <div><dt>Email</dt><dd>{contactText(reg.email)}</dd></div>
             <div><dt>Address</dt><dd>{reg.address}</dd></div>
             <div><dt>Amount</dt><dd>₹{reg.amount}{reg.amount > 0 && reg.paymentMethod !== "NONE" ? ` · ${reg.paymentMethod === "ONLINE" ? "Online (paid)" : "Offline"}` : ""}</dd></div>
           </dl>

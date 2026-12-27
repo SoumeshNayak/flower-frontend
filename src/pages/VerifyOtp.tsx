@@ -2,20 +2,21 @@ import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { api } from "../services";
 import { homeFor, useAuth } from "../auth/AuthContext";
-import type { LoginType } from "../types";
+import type { Contact, LoginType } from "../types";
 
-/** Second step of login: the user enters the OTP that was emailed to them. */
+/** Second step of login: the user enters the OTP that was sent to their email or WhatsApp. */
 function VerifyOtp() {
   const navigate = useNavigate();
   const { signIn } = useAuth();
 
-  const pending: { email: string; userType: LoginType } | null = (() => {
+  const pending: { email?: string; phone?: string; userType: LoginType } | null = (() => {
     try {
       return JSON.parse(sessionStorage.getItem("plaPendingLogin") || "null");
     } catch {
       return null;
     }
   })();
+  const viaPhone = !!pending?.phone;
 
   const [otp, setOtp] = useState("");
   const [error, setError] = useState("");
@@ -27,9 +28,10 @@ function VerifyOtp() {
 
     setLoading(true);
     try {
-      const user = await api.verifyOtp(pending.email, otp, pending.userType);
+      const contact: Contact = pending.phone ? { phone: pending.phone } : { email: pending.email ?? "" };
+      const user = await api.verifyOtp(contact, otp, pending.userType);
       sessionStorage.removeItem("plaPendingLogin");
-      signIn(user);
+      signIn(pending.phone ? { ...user, phone: pending.phone } : user);
       navigate(homeFor(user.role), { replace: true });
     } catch (e) {
       setError(e instanceof Error ? e.message : "Verification failed.");
@@ -41,8 +43,12 @@ function VerifyOtp() {
   return (
     <div className="auth-page">
       <div className="auth-card">
-        <h1>Verify Your Email</h1>
-        <p>Enter the OTP sent to <strong>{pending?.email}</strong></p>
+        <h1>{viaPhone ? "Verify Your Number" : "Verify Your Email"}</h1>
+        {viaPhone ? (
+          <p>Enter the OTP sent on WhatsApp to <strong>+91 {pending?.phone}</strong></p>
+        ) : (
+          <p>Enter the OTP sent to <strong>{pending?.email}</strong></p>
+        )}
 
         <input
           type="text"
