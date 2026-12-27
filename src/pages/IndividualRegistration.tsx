@@ -2,10 +2,11 @@ import { useEffect, useState } from "react";
 import type { FormEvent } from "react";
 import { CheckCircle2 } from "lucide-react";
 import CategoryPicker from "../components/CategoryPicker";
+import Modal from "../components/Modal";
 import { api } from "../services";
 import { useAuth } from "../auth/AuthContext";
 import { contactText, isPhoneEmail } from "../contact";
-import { itemsFor, labelOf } from "../data/categories";
+import { classesFor, itemsFor, labelOf } from "../data/categories";
 import { DECLARATION_TEXT, FEE_PER_ENTRY, calcFee } from "../config";
 import type { ParticipantType, PaymentMethod, Registration } from "../types";
 
@@ -26,6 +27,7 @@ function IndividualRegistration() {
   const [existing, setExisting] = useState<Registration | null>(null);
   const [justSubmitted, setJustSubmitted] = useState(false);
   const [loading, setLoading] = useState(true);
+  const [confirmOpen, setConfirmOpen] = useState(false); // "check your details" dialog before sending
 
   useEffect(() => {
     api.getMyRegistration().then((r) => setExisting(r)).catch(() => undefined).finally(() => setLoading(false));
@@ -72,6 +74,10 @@ function IndividualRegistration() {
       setTimeout(() => document.querySelector(".pl-error")?.scrollIntoView({ behavior: "smooth", block: "center" }), 0);
       return;
     }
+    setConfirmOpen(true); // the participant checks everything first; sendRegistration runs on "Confirm"
+  };
+
+  const sendRegistration = async () => {
     setSubmitting(true);
     try {
       const reg = await api.submitRegistration({
@@ -82,10 +88,12 @@ function IndividualRegistration() {
         paymentMethod: total > 0 ? payment : "NONE",
         declarationAccepted: accepted,
       });
+      setConfirmOpen(false);
       setExisting(reg);
       setJustSubmitted(true);
       window.scrollTo({ top: 0, behavior: "smooth" });
     } catch (e) {
+      setConfirmOpen(false);
       setServerError(e instanceof Error ? e.message : "Could not submit the registration.");
     } finally {
       setSubmitting(false);
@@ -210,6 +218,47 @@ function IndividualRegistration() {
           </div>
         </form>
       </div>
+
+      {confirmOpen && (
+        <Modal title="Please check your details" onClose={() => !submitting && setConfirmOpen(false)}>
+          <p className="pl-muted">Check everything before you {total > 0 && payment === "ONLINE" ? "pay" : "submit"}. You can go back and edit.</p>
+          <dl className="pl-summary">
+            <div><dt>Participant type</dt><dd>{form.participantType === "INDIVIDUAL" ? "Individual" : "Institution & Nursery"}</dd></div>
+            <div><dt>{form.participantType === "INDIVIDUAL" ? "Name" : "Institution name"}</dt><dd>{form.name.trim()}</dd></div>
+            {form.participantType === "INSTITUTION" && form.contactPerson.trim() && <div><dt>Contact person</dt><dd>{form.contactPerson.trim()}</dd></div>}
+            <div><dt>{isPhoneEmail(email) ? "WhatsApp number" : "Email"}</dt><dd>{contactText(email)}</dd></div>
+            <div><dt>Mobile</dt><dd>{form.mobile}</dd></div>
+            {form.telephone.trim() && <div><dt>Telephone</dt><dd>{form.telephone.trim()}</dd></div>}
+            <div><dt>Address</dt><dd>{form.address.trim()}</dd></div>
+          </dl>
+          <h3 className="pl-subtitle small">Selected categories ({count})</h3>
+          {classesFor(form.participantType)
+            .map((c) => ({ ...c, items: c.items.filter((i) => selected.has(i.code)) }))
+            .filter((c) => c.items.length > 0)
+            .map((c) => (
+              <div key={c.letter}>
+                <b>Class {c.letter} · {c.title}</b>
+                <ul className="pl-entry-list">
+                  {c.items.map((i) => (
+                    <li key={i.code}><span className="code">{i.code.replace("/", " / ")}</span>{i.label}</li>
+                  ))}
+                </ul>
+              </div>
+            ))}
+          {total > 0 && (
+            <div className="pl-total">
+              <div><b>{count} {count === 1 ? "entry" : "entries"} × ₹{rate}</b><small>Entry fee</small></div>
+              <strong>Total: ₹{total}</strong>
+            </div>
+          )}
+          <div className="pl-actions">
+            <button type="button" className="pl-btn ghost" onClick={() => setConfirmOpen(false)} disabled={submitting}>Go back and edit</button>
+            <button type="button" className="pl-btn primary" onClick={sendRegistration} disabled={submitting}>
+              {submitting ? "Please wait…" : total > 0 && payment === "ONLINE" ? `Confirm and pay ₹${total}` : "Confirm and submit"}
+            </button>
+          </div>
+        </Modal>
+      )}
     </div>
   );
 }
