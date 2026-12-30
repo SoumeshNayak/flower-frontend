@@ -29,7 +29,7 @@ export default function Header() {
       <div className="nav">
         <Link to="/" className="brand" onClick={close}>
           <span className="brand-icon"><Leaf /></span>
-          <span><b>PLANT LOVERS</b><small>ASSOCIATION</small></span>
+          <span><b>PLANT LOVERS'</b><small>ASSOCIATION</small><small className="brand-place">BHUBANESWAR, ODISHA</small></span>
         </Link>
 
         <nav className="desktop">
