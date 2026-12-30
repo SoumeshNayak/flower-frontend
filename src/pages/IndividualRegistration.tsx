@@ -7,7 +7,7 @@ import { api } from "../services";
 import { useAuth } from "../auth/AuthContext";
 import { contactText, isPhoneEmail } from "../contact";
 import { classesFor, itemsFor, labelOf } from "../data/categories";
-import { DECLARATION_TEXT, FEE_PER_ENTRY, calcFee } from "../config";
+import { DECLARATION_TEXT, FEE_PER_ENTRY } from "../config";
 import type { ParticipantType, PaymentMethod, Registration } from "../types";
 
 const EMPTY = { participantType: "INDIVIDUAL" as ParticipantType, name: "", contactPerson: "", mobile: "", telephone: "", address: "" };
@@ -27,10 +27,15 @@ function IndividualRegistration() {
   const [existing, setExisting] = useState<Registration | null>(null);
   const [justSubmitted, setJustSubmitted] = useState(false);
   const [loading, setLoading] = useState(true);
+  // entry fee of an institution: the server decides it (ORG_FEE_PAISE); config.ts is only the fallback
+  const [orgFee, setOrgFee] = useState<number>(FEE_PER_ENTRY.INSTITUTION);
   const [confirmOpen, setConfirmOpen] = useState(false); // "check your details" dialog before sending
 
   useEffect(() => {
-    api.getMyRegistration().then((r) => setExisting(r)).catch(() => undefined).finally(() => setLoading(false));
+    Promise.all([
+      api.getMyRegistration().then((r) => setExisting(r)).catch(() => undefined),
+      api.getOrgFee().then((fee) => setOrgFee(fee)).catch(() => undefined),
+    ]).finally(() => setLoading(false));
   }, []);
 
   const set = <K extends keyof typeof EMPTY>(key: K, value: (typeof EMPTY)[K]) =>
@@ -51,8 +56,8 @@ function IndividualRegistration() {
   }, [form.participantType]);
 
   const count = selected.size;
-  const rate = FEE_PER_ENTRY[form.participantType];
-  const total = calcFee(form.participantType, count);
+  const rate = form.participantType === "INDIVIDUAL" ? FEE_PER_ENTRY.INDIVIDUAL : orgFee;
+  const total = rate * count;
 
   const validate = (): Errors => {
     const e: Errors = {};

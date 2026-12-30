@@ -1,5 +1,5 @@
 import { ALL_ITEMS, ITEM_BY_CODE, classLetterOf, codesOfClasses } from "../data/categories";
-import { MAX_MARKS, MOCK_ADMIN_EMAILS, calcFee } from "../config";
+import { FEE_PER_ENTRY, MAX_MARKS, MOCK_ADMIN_EMAILS, calcFee } from "../config";
 import type {
   AuthUser, Judge, JudgeEntry, LoginType, Registration,
   RegistrationInput, ResultRow,
@@ -119,6 +119,8 @@ function resolveUser(email: string, type: LoginType, db: Db): AuthUser {
 
 export const mockApi: Api = {
   async sendOtp() { await wait(); },
+
+  async getOrgFee() { return FEE_PER_ENTRY.INSTITUTION; },
 
   async verifyOtp(contact, otp, type) {
     await wait();

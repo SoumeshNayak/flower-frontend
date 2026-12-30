@@ -17,6 +17,8 @@ export interface Api {
   // --- individual / institution ---
   submitRegistration(input: RegistrationInput): Promise<Registration>;
   getMyRegistration(): Promise<Registration | null>;
+  /** Fee in rupees for one entry of an institution, as set on the server (ORG_FEE_PAISE). */
+  getOrgFee(): Promise<number>;
 
   // --- admin ---
   getStats(): Promise<AdminStats>;

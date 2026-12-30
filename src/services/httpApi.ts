@@ -145,6 +145,7 @@ export const httpApi: Api = {
     return reg;
   },
   getMyRegistration: async () => (await request<Registration | undefined>("/participant/me")) ?? null,
+  getOrgFee: async () => (await request<{ feePerPlantRupees: number }>("/participant/org-fee")).feePerPlantRupees,
 
   getStats: () => request("/admin/stats"),
   listRegistrations: () => request<Registration[]>("/admin/registrations"),
