@@ -20,7 +20,7 @@ export function downloadWinnersPdf(rows: ResultRow[], type: "INDIVIDUAL" | "INST
   let y = 20;
 
   doc.setFont("helvetica", "bold").setFontSize(16);
-  doc.text(`Flower Exhibition: ${label} winners`, 105, y, { align: "center" });
+  doc.text(`Flower Show: ${label} winners`, 105, y, { align: "center" });
   y += 7;
   doc.setFont("helvetica", "normal").setFontSize(10).setTextColor(100);
   doc.text(`Generated on ${new Date().toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}`, 105, y, { align: "center" });

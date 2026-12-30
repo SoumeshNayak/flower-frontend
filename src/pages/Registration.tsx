@@ -51,7 +51,7 @@ function Registration() {
   return (
     <div className="auth-page">
       <div className="auth-card">
-        <h1>Welcome to Flower Exhibition</h1>
+        <h1>Welcome to Flower Show</h1>
         <p>{mode === "email" ? "Enter your email to continue." : "Enter your WhatsApp number to continue."}</p>
 
         <label>Continue with</label>
@@ -100,7 +100,7 @@ function Registration() {
         <label>Select User Type</label>
         <div className="user-type-options">
           <button type="button" className={userType === "Individual" ? "selected" : ""} onClick={() => setUserType("Individual")}>
-            <UserRound /> Individual
+            <UserRound /> Participants
           </button>
           <button
             type="button"

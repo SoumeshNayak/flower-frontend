@@ -37,7 +37,7 @@ export async function openCheckout(opts: CheckoutOptions): Promise<void> {
       order_id: opts.orderId,
       amount: opts.amountPaise,
       currency: "INR",
-      name: "Flower Exhibition",
+      name: "Flower Show",
       description: "Registration fee",
       prefill: { name: opts.name, email: opts.email },
       handler: () => {

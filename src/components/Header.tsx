@@ -6,7 +6,7 @@ import { homeFor, useAuth } from "../auth/AuthContext";
 const links: [string, string][] = [
   ["Home", "/"],
   ["About Us", "/#about"],
-  ["Flower Exhibition", "/flower-exhibition"],
+  ["Flower Show", "/flower-exhibition"],
   ["Contact", "/#contact"],
 ];
 
